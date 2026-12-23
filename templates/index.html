@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#07170f">
   <title>Diamond Derby | Batting Practice</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
-  <script type="module" src="{{ url_for('static', filename='game.js') }}?v=2"></script>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}
+  </script>
+  <script type="module" src="{{ url_for('static', filename='game.js') }}?v=3"></script>
 </head>
 <body>
   <main class="app">
@@ -59,6 +61,7 @@
         <button type="button" id="swing-button" class="swing-button" disabled>SWING <span>↗</span></button>
       </div>
       <p class="sound-status" id="sound-status" role="status" aria-live="polite"></p>
+      <p class="sound-status" id="model-status" role="status" aria-live="polite"></p>
     </section>
     <footer><span>DIAMOND DERBY &nbsp; / &nbsp; BUILT FOR THE LOVE OF THE GAME</span><span>10 OUTS. MAKE THEM COUNT.</span></footer>
   </main>

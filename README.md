@@ -25,6 +25,9 @@ reaches the plate. No aiming is required. Three strikes make an out; a foul
 with two strikes does not add another strike. Four balls reset the count.
 Hits and home runs are tracked separately. The fielders are visual placeholders;
 the swing result, not a fielder's position, determines the outcome.
+The static fielder model is the CC0, AI-generated
+[Baseball Pitcher Character](https://mint.gg/free-3d-models/baseball-pitcher-character)
+by Mint. The batter and pitcher use simpler placeholder models.
 
 Sound starts after selecting **Play ball**. Use **Sound on/off** to control
 the bat and crowd sounds. The CC0, AI-generated sound effects are from SFXMint:

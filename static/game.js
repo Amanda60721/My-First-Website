@@ -1,3 +1,5 @@
+import * as THREE from "three";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js";
 import { judgeSwing, foulStrikes } from "./hitting.mjs";
 
 (() => {
@@ -287,6 +289,28 @@ import { judgeSwing, foulStrikes } from "./hitting.mjs";
   const batter = player(-2.2, 1.4, shirt, -0.6, red);
   const fielders = [[-18, -22], [-10, -33], [10, -33], [18, -22],
     [-39, -57], [0, -68], [39, -57]].map(([x, z]) => player(x, z, shirt, 0, red));
+  new GLTFLoader().load(new URL("./fielder.glb", import.meta.url).href, (gltf) => {
+    const bounds = new THREE.Box3().setFromObject(gltf.scene);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    if (!Number.isFinite(size.y) || size.y <= 0) {
+      console.error("The fielder model has invalid bounds.");
+      $("model-status").textContent = "Detailed fielders could not load; simplified fielders are shown.";
+      return;
+    }
+    fielders.forEach((fielder) => {
+      const character = gltf.scene.clone(true);
+      character.position.set(-center.x, -bounds.min.y, -center.z);
+      const model = new THREE.Group();
+      model.scale.setScalar(3.2 / size.y);
+      model.add(character);
+      fielder.clear();
+      fielder.add(model);
+    });
+  }, undefined, (error) => {
+    console.error("Could not load detailed fielders:", error);
+    $("model-status").textContent = "Detailed fielders could not load; simplified fielders are shown.";
+  });
   const bat = cylinder(0.1, 0.16, 2.8, material(0xd0a76e), 1.05, 2.7, 0, batter);
   bat.rotation.z = -0.65;
   const ball = sphere(0.16, white, 0, 2.3, -18);
