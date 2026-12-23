@@ -25,14 +25,13 @@ Space or the **Swing** button as the ball reaches the plate. On a touchscreen,
 drag in the strike zone to aim and tap **Swing**. Three strikes make an out;
 four balls reset the count. Hits and home runs are tracked separately.
 
-## Deploy an existing Render web service
+## Deploy with a Render Blueprint
 
-Connect the service to this repository and the branch containing these files.
-Use a **Python web service** with:
+The root `render.yaml` defines a free Python web service on the `main` branch.
+Push it to GitHub, then select **New > Blueprint** in the Render dashboard and
+connect this repository. Review the proposed resources before deploying.
 
-- Build command: `pip install -r requirements.txt`
-- Start command: `gunicorn app:app`
-
-Render provides the port automatically. Commit and push your changes, then
-deploy that commit from the Render dashboard (or enable auto-deploy). This
-prototype stores game state in the browser; it does not persist scores.
+If you already have the `diamond-derby-baseball` service, choose to adopt the
+existing service when configuring the Blueprint; otherwise Render may create a
+second service. Render provides the port automatically. This prototype stores
+game state in the browser; it does not persist scores.
