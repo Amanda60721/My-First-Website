@@ -1,9 +1,45 @@
+import { judgeSwing, foulStrikes } from "./hitting.mjs";
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const message = $("game-message");
   const startButton = $("start-button");
   const swingButton = $("swing-button");
   const feedback = $("feedback");
+  const soundButton = $("sound-button");
+  const soundStatus = $("sound-status");
+  let soundEnabled = true;
+  let soundStarted = false;
+  const crowdAudio = new Audio("https://sfxmint.com/dl/stadium-crowd-03.mp3");
+  const hitAudio = new Audio("https://sfxmint.com/dl/wooden-baseball-bat-hit-01.mp3");
+  const cheerAudio = new Audio("https://sfxmint.com/dl/stadium-crowd-02.mp3");
+  crowdAudio.loop = true;
+  crowdAudio.volume = 0.18;
+  hitAudio.volume = 0.65;
+  cheerAudio.volume = 0.4;
+  const sounds = [crowdAudio, hitAudio, cheerAudio];
+  function soundError(error) {
+    console.error("Game sound failed:", error);
+    soundStatus.textContent = "Sound could not play. Check your browser audio settings and reload.";
+  }
+  sounds.forEach((audio) => audio.addEventListener("error", () => soundError(audio.error)));
+  function playSound(audio, restart = false) {
+    if (!soundEnabled) return;
+    if (restart) audio.currentTime = 0;
+    audio.play().catch((error) => {
+      if (soundEnabled && error.name !== "AbortError") soundError(error);
+    });
+  }
+  soundButton.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundButton.textContent = soundEnabled ? "SOUND ON" : "SOUND OFF";
+    soundButton.setAttribute("aria-pressed", String(soundEnabled));
+    if (!soundEnabled) sounds.forEach((audio) => audio.pause());
+    else if (soundStarted) {
+      soundStatus.textContent = "";
+      playSound(crowdAudio);
+    }
+  });
 
   if (typeof THREE === "undefined") {
     message.querySelector("h2").textContent = "UNABLE TO LOAD THE GAME";
@@ -33,8 +69,16 @@
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
-  camera.position.set(0, 5.2, 15);
-  camera.lookAt(0, 1.6, -15);
+  const battingCameraPosition = new THREE.Vector3(0, 5.2, 15);
+  const battingCameraTarget = new THREE.Vector3(0, 1.6, -15);
+  const cameraTarget = battingCameraTarget.clone();
+  function resetCamera() {
+    camera.position.copy(battingCameraPosition);
+    cameraTarget.copy(battingCameraTarget);
+    camera.lookAt(cameraTarget);
+    camera.updateMatrixWorld(true);
+  }
+  resetCamera();
   scene.add(new THREE.HemisphereLight(0xb9d4f5, 0x33452d, 1.6));
   const stadiumLight = new THREE.DirectionalLight(0xfff3d9, 2);
   stadiumLight.position.set(-20, 40, 20);
@@ -77,16 +121,24 @@
     box(220, 0.01, 7, material(i % 2 ? 0x43894d : 0x397c43), 0, -0.04, -8 - i * 7);
   }
 
-  const infieldShape = new THREE.Shape();
-  infieldShape.moveTo(0, -4);
-  infieldShape.lineTo(22, 18);
-  infieldShape.lineTo(0, 40);
-  infieldShape.lineTo(-22, 18);
-  infieldShape.closePath();
-  const infield = new THREE.Mesh(new THREE.ShapeGeometry(infieldShape), dirt);
-  infield.rotation.x = -Math.PI / 2;
-  infield.position.y = 0.01;
-  scene.add(infield);
+  function dirtPatch(radiusX, radiusZ, x, z) {
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(1, 48), dirt);
+    patch.rotation.x = -Math.PI / 2;
+    patch.scale.set(radiusX, radiusZ, 1);
+    patch.position.set(x, 0.015, z);
+    scene.add(patch);
+  }
+  function basePath(fromX, fromZ, toX, toZ) {
+    const path = box(2.4, 0.02, Math.hypot(toX - fromX, toZ - fromZ), dirt,
+      (fromX + toX) / 2, 0.005, (fromZ + toZ) / 2);
+    path.rotation.y = Math.atan2(toX - fromX, toZ - fromZ);
+  }
+  dirtPatch(4, 3.2, 0, 1);
+  [[-17, -18], [0, -35], [17, -18]].forEach(([x, z]) => dirtPatch(2, 2, x, z));
+  basePath(0, 1, -17, -18);
+  basePath(-17, -18, 0, -35);
+  basePath(0, -35, 17, -18);
+  basePath(17, -18, 0, 1);
 
   cylinder(2, 2.4, 0.25, dirt, 0, 0.13, -18);
   box(1.2, 0.07, 0.35, white, 0, 0.29, -18);
@@ -102,8 +154,9 @@
     const line = box(0.16, 0.03, length, white, (fromX + toX) / 2, 0.04, (fromZ + toZ) / 2);
     line.rotation.y = Math.atan2(toX - fromX, toZ - fromZ);
   }
-  fieldLine(0, 1, -64, -63);
-  fieldLine(0, 1, 64, -63);
+  const foulLineEndZ = 1 - 64 * 19 / 17;
+  fieldLine(0, 1, -64, foulLineEndZ);
+  fieldLine(0, 1, 64, foulLineEndZ);
   [-1, 1].forEach((side) => {
     fieldLine(side * 1.15, 2.2, side * 2.85, 2.2);
     fieldLine(side * 1.15, -1.6, side * 2.85, -1.6);
@@ -150,23 +203,25 @@
     const row = box(160, 1.3, 3.5, seatColors[i % 2], 0, 3 + i * 0.9, -86 - i * 2.3);
     row.rotation.x = -0.08;
   }
-  const crowdColors = [0xe3d8b8, 0xd57352, 0x97b6ad, 0xede9db, 0xc3cf87, 0x344c46];
-  const crowd = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(0.32, 6, 5),
-    material(0xffffff),
-    1400
-  );
+  const crowdColors = [0xe3d8b8, 0xb32635, 0x263e5a, 0xede9db, 0x97b6ad, 0x344c46];
+  const skinColors = [0xf0c6a5, 0xd5a07e, 0xad7153, 0x754836, 0x593628];
+  const crowdBodies = new THREE.InstancedMesh(new THREE.BoxGeometry(0.65, 0.75, 0.38), material(0xffffff), 1400);
+  const crowdHeads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 7, 5), material(0xffffff), 1400);
   const crowdTransform = new THREE.Object3D();
-  for (let i = 0; i < crowd.count; i++) {
+  const crowdColor = new THREE.Color();
+  for (let i = 0; i < crowdBodies.count; i++) {
     const row = Math.floor(i / 100);
     const column = i % 100;
     crowdTransform.position.set(-78 + column * 1.56, 4.1 + row * 0.9, -85.5 - row * 2.3);
-    crowdTransform.scale.set(0.9, 1.4, 0.9);
     crowdTransform.updateMatrix();
-    crowd.setMatrixAt(i, crowdTransform.matrix);
-    crowd.setColorAt(i, new THREE.Color(crowdColors[(i * 13 + row * 7) % crowdColors.length]));
+    crowdBodies.setMatrixAt(i, crowdTransform.matrix);
+    crowdBodies.setColorAt(i, crowdColor.setHex(crowdColors[(i * 13 + row * 7) % crowdColors.length]));
+    crowdTransform.position.y += 0.56;
+    crowdTransform.updateMatrix();
+    crowdHeads.setMatrixAt(i, crowdTransform.matrix);
+    crowdHeads.setColorAt(i, crowdColor.setHex(skinColors[(i * 17 + row) % skinColors.length]));
   }
-  scene.add(crowd);
+  scene.add(crowdBodies, crowdHeads);
 
   const scoreboard = document.createElement("canvas");
   scoreboard.width = 1024;
@@ -230,6 +285,8 @@
 
   const pitcher = player(0, -18, shirt, 0);
   const batter = player(-2.2, 1.4, shirt, -0.6, red);
+  const fielders = [[-18, -22], [-10, -33], [10, -33], [18, -22],
+    [-39, -57], [0, -68], [39, -57]].map(([x, z]) => player(x, z, shirt, 0, red));
   const bat = cylinder(0.1, 0.16, 2.8, material(0xd0a76e), 1.05, 2.7, 0, batter);
   bat.rotation.z = -0.65;
   const ball = sphere(0.16, white, 0, 2.3, -18);
@@ -237,7 +294,7 @@
 
   const state = {
     active: false, phase: "idle", balls: 0, strikes: 0, outs: 0,
-    hits: 0, homeRuns: 0, aimX: 0.5, aimY: 0.5, pitch: null,
+    hits: 0, homeRuns: 0, pitch: null,
     phaseStarted: 0, lastTime: 0
   };
   const pitches = [
@@ -264,19 +321,6 @@
     $("home-runs").textContent = state.homeRuns;
   }
 
-  function setAim(event) {
-    const rect = zone.getBoundingClientRect();
-    state.aimX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-    state.aimY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
-    $("reticle").style.left = `${state.aimX * 100}%`;
-    $("reticle").style.top = `${state.aimY * 100}%`;
-  }
-  zone.addEventListener("pointerdown", (event) => {
-    zone.setPointerCapture(event.pointerId);
-    setAim(event);
-  });
-  zone.addEventListener("pointermove", setAim);
-
   function targetWorld(x, y) {
     const rect = zone.getBoundingClientRect();
     const fieldRect = field.getBoundingClientRect();
@@ -289,6 +333,8 @@
 
   function beginPitch(now) {
     if (!state.active) return;
+    zone.hidden = false;
+    resetCamera();
     const type = pitches[Math.floor(Math.random() * pitches.length)];
     const outside = Math.random() < 0.25;
     let x = 0.15 + Math.random() * 0.7;
@@ -310,6 +356,8 @@
     state.active = false;
     state.phase = "idle";
     ball.visible = false;
+    zone.hidden = false;
+    resetCamera();
     swingButton.disabled = true;
     $("pitch-label").textContent = "FINAL";
     message.querySelector(".message-kicker").textContent = "THAT'S THE BALLGAME";
@@ -343,22 +391,37 @@
     if (!state.active || state.phase !== "pitch") return;
     const now = performance.now();
     const progress = (now - state.phaseStarted) / state.pitch.duration;
-    const timing = Math.abs(progress - 0.96);
-    const aim = Math.hypot(state.aimX - state.pitch.x, state.aimY - state.pitch.y);
+    const result = judgeSwing(progress, state.pitch.x, state.pitch.y);
     batter.rotation.y = 0.8;
-    if (timing <= 0.17 && aim <= 0.27) {
-      const homeRun = timing <= 0.07 && aim <= 0.16;
-      state.hits++;
-      if (homeRun) state.homeRuns++;
+    if (result.kind === "miss") {
+      strike(now, result.label);
+      return;
+    }
+    playSound(hitAudio, true);
+    state.flightStart = new THREE.Vector3(0, 2.3, -18).lerp(state.pitch.target, progress);
+    ball.position.copy(state.flightStart);
+    if (result.kind === "foul") {
+      state.strikes = foulStrikes(state.strikes);
+      state.flightEnd = new THREE.Vector3(Math.sign(result.direction) * 46, 2, -35);
+      state.flightArc = 3;
+    } else {
+      const homeRun = result.kind === "homeRun";
+      const distance = homeRun ? 95 : result.kind === "out" ? 33 : 48;
+      state.flightEnd = new THREE.Vector3(result.direction * distance, homeRun ? 19 : 0.2, -distance);
+      state.flightArc = result.trajectory === "GROUND BALL" ? 0.3 : result.trajectory === "FLY BALL" ? 9 : 4;
+      if (result.kind === "out") state.outs++;
+      else state.hits++;
+      if (homeRun) {
+        state.homeRuns++;
+        playSound(cheerAudio, true);
+      }
       state.balls = 0;
       state.strikes = 0;
-      state.flightStart = ball.position.clone();
-      state.flightEnd = new THREE.Vector3((state.pitch.x - 0.5) * 28, homeRun ? 19 : 6, homeRun ? -95 : -45);
-      finishPitch(homeRun ? "CRUSHED! HOME RUN!" : "CONTACT! BASE HIT!", now);
-      state.phase = "flight";
-    } else {
-      strike(now, progress < 0.79 ? "TOO EARLY" : aim > 0.27 ? "MISSED IT" : "TOO LATE");
     }
+    finishPitch(result.label, now);
+    state.phase = "flight";
+    zone.hidden = true;
+    $("pitch-label").textContent = "IN PLAY";
   }
 
   swingButton.addEventListener("click", swing);
@@ -369,6 +432,8 @@
     }
   });
   startButton.addEventListener("click", () => {
+    soundStarted = true;
+    playSound(crowdAudio);
     Object.assign(state, { active: true, phase: "waiting", balls: 0, strikes: 0, outs: 0, hits: 0, homeRuns: 0 });
     updateScore();
     message.hidden = true;
@@ -378,6 +443,11 @@
 
   function animate(now) {
     requestAnimationFrame(animate);
+    const delta = state.lastTime ? Math.min((now - state.lastTime) / 1000, 0.1) : 0;
+    state.lastTime = now;
+    fielders.forEach((fielder, index) => {
+      fielder.rotation.z = Math.sin(now / 1100 + index) * 0.015;
+    });
     if (state.active) {
       if (state.phase === "waiting" && now - state.phaseStarted > 1000) {
         beginPitch(now);
@@ -403,7 +473,7 @@
       } else if (state.phase === "flight") {
         const progress = Math.min((now - state.phaseStarted) / 1100, 1);
         ball.position.lerpVectors(state.flightStart, state.flightEnd, progress);
-        ball.position.y += Math.sin(progress * Math.PI) * 4;
+        ball.position.y += Math.sin(progress * Math.PI) * state.flightArc;
         if (progress >= 1) {
           ball.visible = false;
           state.phase = "result";
@@ -416,6 +486,17 @@
         if (state.outs >= 10) finishGame();
         else beginPitch(now);
       }
+    }
+    if (state.phase === "flight") {
+      const blend = 1 - Math.exp(-delta * 7);
+      camera.position.lerp(new THREE.Vector3(ball.position.x, Math.max(7, ball.position.y + 6), ball.position.z + 18), blend);
+      cameraTarget.lerp(new THREE.Vector3(ball.position.x, Math.max(0.5, ball.position.y), ball.position.z - 4), blend);
+      camera.lookAt(cameraTarget);
+    } else if (state.phase === "result" && zone.hidden) {
+      const blend = 1 - Math.exp(-delta * 7);
+      camera.position.lerp(battingCameraPosition, blend);
+      cameraTarget.lerp(battingCameraTarget, blend);
+      camera.lookAt(cameraTarget);
     }
     renderer.render(scene, camera);
   }

@@ -7,7 +7,7 @@
   <title>Diamond Derby | Batting Practice</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
-  <script defer src="{{ url_for('static', filename='game.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='game.js') }}?v=2"></script>
 </head>
 <body>
   <main class="app">
@@ -40,23 +40,25 @@
           <div class="field-info"><span>● &nbsp; BATTING PRACTICE</span><strong>DIAMOND PARK</strong></div>
           <div class="pitch-info"><span>NEXT PITCH</span><strong id="pitch-label">READY</strong></div>
         </div>
-        <div class="zone" id="zone" aria-label="Aim strike zone" role="application">
-          <div class="zone-lines"></div><span class="reticle" id="reticle"></span>
+        <div class="zone" id="zone" aria-label="Strike zone" role="img">
+          <div class="zone-lines"></div>
         </div>
         <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
         <div class="game-message" id="game-message">
           <span class="message-kicker">WELCOME TO DIAMOND PARK</span>
           <h2>READY TO RAKE?</h2>
-          <p>Move your pointer in the strike zone to aim.<br>Time your swing as the pitch reaches the plate.</p>
+          <p>Watch the pitcher and swing as the ball reaches the plate.<br>No aiming needed. Sound starts when you play.</p>
           <button type="button" class="primary-button" id="start-button">PLAY BALL <span>→</span></button>
           <small>SPACEBAR OR SWING BUTTON TO HIT</small>
         </div>
       </div>
       <div class="controls">
-        <div class="control-hint"><span class="key-icon">↗</span><div><strong>AIM YOUR SWING</strong><small>Move inside the strike zone</small></div></div>
+        <div class="control-hint"><span class="key-icon">◉</span><div><strong>WATCH THE PITCH</strong><small>No aiming needed</small></div></div>
         <div class="control-hint"><span class="key-icon space-key">SPACE</span><div><strong>TIME IT RIGHT</strong><small>Swing as the ball reaches the plate</small></div></div>
+        <button type="button" class="sound-button" id="sound-button" aria-pressed="true">SOUND ON</button>
         <button type="button" id="swing-button" class="swing-button" disabled>SWING <span>↗</span></button>
       </div>
+      <p class="sound-status" id="sound-status" role="status" aria-live="polite"></p>
     </section>
     <footer><span>DIAMOND DERBY &nbsp; / &nbsp; BUILT FOR THE LOVE OF THE GAME</span><span>10 OUTS. MAKE THEM COUNT.</span></footer>
   </main>

@@ -1,7 +1,7 @@
 # Diamond Derby
 
 An original, single-player 3D batting prototype built with Flask and Three.js.
-Time your swing, aim at the pitch, and try to hit as many home runs as possible
+Time your swing and try to hit as many home runs as possible
 before recording 10 outs. This is not a licensed MLB product.
 
 ## Run locally
@@ -16,14 +16,21 @@ python app.py
 ```
 
 Open http://127.0.0.1:5000. The game requires a WebGL-enabled browser and an
-internet connection to load Three.js from jsDelivr.
+internet connection to load Three.js from jsDelivr and sounds from SFXMint.
 
 ## Play
 
-Select **Play ball**, then move your pointer over the strike zone to aim. Press
-Space or the **Swing** button as the ball reaches the plate. On a touchscreen,
-drag in the strike zone to aim and tap **Swing**. Three strikes make an out;
-four balls reset the count. Hits and home runs are tracked separately.
+Select **Play ball**, then press Space or the **Swing** button as the ball
+reaches the plate. No aiming is required. Three strikes make an out; a foul
+with two strikes does not add another strike. Four balls reset the count.
+Hits and home runs are tracked separately. The fielders are visual placeholders;
+the swing result, not a fielder's position, determines the outcome.
+
+Sound starts after selecting **Play ball**. Use **Sound on/off** to control
+the bat and crowd sounds. The CC0, AI-generated sound effects are from SFXMint:
+[bat](https://sfxmint.com/sounds/wooden-baseball-bat-hit-01),
+[crowd ambience](https://sfxmint.com/sounds/stadium-crowd-03), and
+[cheer](https://sfxmint.com/sounds/stadium-crowd-02).
 
 ## Deploy with a Render Blueprint
 
