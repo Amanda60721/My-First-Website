@@ -47,6 +47,7 @@
   const dark = material(0x263e34);
   const shirt = material(0xe9e9da);
   const navy = material(0x273b35);
+  const red = material(0xbd3039);
   const skin = material(0xc8916f);
   const lime = material(0xbfe837);
 
@@ -202,7 +203,7 @@
     box(14, 3, 2, lightPanel, x, 48, -65);
   });
 
-  function player(x, z, uniform, facing) {
+  function player(x, z, uniform, facing, cap = navy) {
     const group = new THREE.Group();
     group.position.set(x, 0, z);
     group.rotation.y = facing;
@@ -215,8 +216,8 @@
     torso.scale.z = 0.7;
     box(0.88, 0.12, 0.66, navy, 0, 1.22, 0, group);
     sphere(0.4, skin, 0, 2.9, 0, group);
-    cylinder(0.43, 0.43, 0.2, navy, 0, 3.24, 0, group);
-    box(0.45, 0.07, 0.3, navy, 0, 3.16, 0.42, group);
+    cylinder(0.43, 0.43, 0.2, cap, 0, 3.24, 0, group);
+    box(0.45, 0.07, 0.3, cap, 0, 3.16, 0.42, group);
     const leftArm = cylinder(0.18, 0.15, 1.1, uniform, -0.69, 1.9, 0, group);
     leftArm.rotation.z = -0.4;
     const rightArm = cylinder(0.18, 0.15, 1.1, uniform, 0.69, 1.9, 0, group);
@@ -228,7 +229,7 @@
   }
 
   const pitcher = player(0, -18, shirt, 0);
-  const batter = player(-2.2, 1.4, navy, -0.6);
+  const batter = player(-2.2, 1.4, shirt, -0.6, red);
   const bat = cylinder(0.1, 0.16, 2.8, material(0xd0a76e), 1.05, 2.7, 0, batter);
   bat.rotation.z = -0.65;
   const ball = sphere(0.16, white, 0, 2.3, -18);
