@@ -16,8 +16,8 @@
   const field = $("field");
   const zone = $("zone");
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9bc7ca);
-  scene.fog = new THREE.Fog(0x9bc7ca, 95, 220);
+  scene.background = new THREE.Color(0x101b2c);
+  scene.fog = new THREE.Fog(0x101b2c, 145, 260);
 
   let renderer;
   try {
@@ -35,10 +35,10 @@
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
   camera.position.set(0, 5.2, 15);
   camera.lookAt(0, 1.6, -15);
-  scene.add(new THREE.HemisphereLight(0xe4f6ff, 0x4c5f31, 2.1));
-  const sunlight = new THREE.DirectionalLight(0xffefcf, 2);
-  sunlight.position.set(-20, 40, 20);
-  scene.add(sunlight);
+  scene.add(new THREE.HemisphereLight(0xb9d4f5, 0x33452d, 1.6));
+  const stadiumLight = new THREE.DirectionalLight(0xfff3d9, 2);
+  stadiumLight.position.set(-20, 40, 20);
+  scene.add(stadiumLight);
 
   const material = (color) => new THREE.MeshStandardMaterial({ color });
   const grass = material(0x3e8148);
@@ -77,20 +77,17 @@
   }
 
   const infieldShape = new THREE.Shape();
-  infieldShape.moveTo(0, 4);
-  infieldShape.lineTo(-22, -18);
-  infieldShape.lineTo(0, -40);
-  infieldShape.lineTo(22, -18);
+  infieldShape.moveTo(0, -4);
+  infieldShape.lineTo(22, 18);
+  infieldShape.lineTo(0, 40);
+  infieldShape.lineTo(-22, 18);
   infieldShape.closePath();
   const infield = new THREE.Mesh(new THREE.ShapeGeometry(infieldShape), dirt);
   infield.rotation.x = -Math.PI / 2;
   infield.position.y = 0.01;
   scene.add(infield);
 
-  // The field's shape coordinates map to world z after the rotation.
-  infield.rotation.x = Math.PI / 2;
-  const mound = cylinder(2, 2.4, 0.25, dirt, 0, 0.13, -18);
-  mound.material = dirt;
+  cylinder(2, 2.4, 0.25, dirt, 0, 0.13, -18);
   box(1.2, 0.07, 0.35, white, 0, 0.29, -18);
   const plate = box(1.1, 0.08, 0.85, white, 0, 0.06, 1);
   plate.rotation.y = Math.PI / 4;
@@ -99,17 +96,110 @@
     base.rotation.y = Math.PI / 4;
   });
 
+  function fieldLine(fromX, fromZ, toX, toZ) {
+    const length = Math.hypot(toX - fromX, toZ - fromZ);
+    const line = box(0.16, 0.03, length, white, (fromX + toX) / 2, 0.04, (fromZ + toZ) / 2);
+    line.rotation.y = Math.atan2(toX - fromX, toZ - fromZ);
+  }
+  fieldLine(0, 1, -64, -63);
+  fieldLine(0, 1, 64, -63);
+  [-1, 1].forEach((side) => {
+    fieldLine(side * 1.15, 2.2, side * 2.85, 2.2);
+    fieldLine(side * 1.15, -1.6, side * 2.85, -1.6);
+    fieldLine(side * 2.85, -1.6, side * 2.85, 2.2);
+  });
+
   box(150, 7, 2, dark, 0, 3.5, -82);
   box(150, 0.3, 2.3, lime, 0, 7.1, -82);
+  const wallGreen = material(0x28583d);
+  const wallTrim = material(0x143c2a);
+  box(53, 17, 1.8, wallGreen, -48.5, 8.5, -81.8);
+  box(53, 0.35, 2, lime, -48.5, 17.1, -81.8);
+  for (let x = -73; x <= -25; x += 6) {
+    box(0.18, 16, 0.2, wallTrim, x, 8, -80.8);
+  }
+  const wallBoard = document.createElement("canvas");
+  wallBoard.width = 1024;
+  wallBoard.height = 256;
+  const wallText = wallBoard.getContext("2d");
+  wallText.fillStyle = "#163d2b";
+  wallText.fillRect(0, 0, wallBoard.width, wallBoard.height);
+  wallText.strokeStyle = "#b9c9ae";
+  wallText.lineWidth = 3;
+  wallText.strokeRect(4, 4, 1016, 248);
+  wallText.textAlign = "center";
+  wallText.fillStyle = "#e7ebd8";
+  wallText.font = "bold 28px sans-serif";
+  wallText.fillText("DIAMOND PARK  •  OUT OF TOWN SCORES", 512, 48);
+  wallText.font = "bold 42px monospace";
+  wallText.fillText("VISITOR    0     HOME    0", 512, 120);
+  wallText.font = "26px monospace";
+  wallText.fillText("1   2   3   4   5   6   7   8   9", 512, 186);
+  const wallTexture = new THREE.CanvasTexture(wallBoard);
+  wallTexture.colorSpace = THREE.SRGBColorSpace;
+  const wallFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 8.5),
+    new THREE.MeshBasicMaterial({ map: wallTexture })
+  );
+  wallFace.position.set(-48.5, 7.1, -80.65);
+  scene.add(wallFace);
+  [-73, 73].forEach((x) => cylinder(0.16, 0.16, 34, lime, x, 17, -80));
+  const seatColors = [material(0x38594b), material(0x486b59)];
   for (let i = 0; i < 15; i++) {
-    const row = box(160, 1.3, 3.5, material(i % 2 ? 0x526962 : 0x637b71), 0, 3 + i * 0.9, -86 - i * 2.3);
+    const row = box(160, 1.3, 3.5, seatColors[i % 2], 0, 3 + i * 0.9, -86 - i * 2.3);
     row.rotation.x = -0.08;
   }
-  box(27, 11, 1, material(0x172b22), 0, 15, -90);
-  box(24, 0.3, 1.1, lime, 0, 20, -89.4);
+  const crowdColors = [0xe3d8b8, 0xd57352, 0x97b6ad, 0xede9db, 0xc3cf87, 0x344c46];
+  const crowd = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.32, 6, 5),
+    material(0xffffff),
+    1400
+  );
+  const crowdTransform = new THREE.Object3D();
+  for (let i = 0; i < crowd.count; i++) {
+    const row = Math.floor(i / 100);
+    const column = i % 100;
+    crowdTransform.position.set(-78 + column * 1.56, 4.1 + row * 0.9, -85.5 - row * 2.3);
+    crowdTransform.scale.set(0.9, 1.4, 0.9);
+    crowdTransform.updateMatrix();
+    crowd.setMatrixAt(i, crowdTransform.matrix);
+    crowd.setColorAt(i, new THREE.Color(crowdColors[(i * 13 + row * 7) % crowdColors.length]));
+  }
+  scene.add(crowd);
+
+  const scoreboard = document.createElement("canvas");
+  scoreboard.width = 1024;
+  scoreboard.height = 416;
+  const board = scoreboard.getContext("2d");
+  board.fillStyle = "#132b20";
+  board.fillRect(0, 0, scoreboard.width, scoreboard.height);
+  board.fillStyle = "#c8f135";
+  board.fillRect(0, 0, scoreboard.width, 16);
+  board.textAlign = "center";
+  board.fillStyle = "#c8f135";
+  board.font = "bold 30px sans-serif";
+  board.fillText("WELCOME TO", 512, 95);
+  board.fillStyle = "#f4f3df";
+  board.font = "900 84px sans-serif";
+  board.fillText("DIAMOND PARK", 512, 200);
+  board.fillStyle = "#a8c0ab";
+  board.font = "bold 29px sans-serif";
+  board.fillText("BATTING PRACTICE  •  PLAY BALL", 512, 277);
+  board.fillStyle = "#c8f135";
+  board.fillRect(300, 322, 424, 4);
+  const boardTexture = new THREE.CanvasTexture(scoreboard);
+  boardTexture.colorSpace = THREE.SRGBColorSpace;
+  box(29, 12, 1, dark, 0, 16, -89);
+  const boardFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(27, 11),
+    new THREE.MeshBasicMaterial({ map: boardTexture })
+  );
+  boardFace.position.set(0, 16, -88.4);
+  scene.add(boardFace);
+  const lightPanel = new THREE.MeshBasicMaterial({ color: 0xfff8e9 });
   [-60, 60].forEach((x) => {
     cylinder(0.35, 0.35, 48, dark, x, 24, -65);
-    box(14, 3, 2, white, x, 48, -65);
+    box(14, 3, 2, lightPanel, x, 48, -65);
   });
 
   function player(x, z, uniform, facing) {
@@ -117,15 +207,23 @@
     group.position.set(x, 0, z);
     group.rotation.y = facing;
     scene.add(group);
-    box(0.42, 1.2, 0.5, white, -0.28, 0.65, 0, group);
-    box(0.42, 1.2, 0.5, white, 0.28, 0.65, 0, group);
-    box(1.25, 1.35, 0.7, uniform, 0, 1.85, 0, group);
+    [-0.28, 0.28].forEach((legX) => {
+      cylinder(0.24, 0.19, 1.15, white, legX, 0.68, 0, group);
+      box(0.4, 0.18, 0.65, navy, legX, 0.12, 0.1, group);
+    });
+    const torso = cylinder(0.5, 0.42, 1.3, uniform, 0, 1.83, 0, group);
+    torso.scale.z = 0.7;
+    box(0.88, 0.12, 0.66, navy, 0, 1.22, 0, group);
     sphere(0.4, skin, 0, 2.9, 0, group);
     cylinder(0.43, 0.43, 0.2, navy, 0, 3.24, 0, group);
-    const leftArm = box(0.3, 1.15, 0.35, uniform, -0.8, 1.9, 0, group);
+    box(0.45, 0.07, 0.3, navy, 0, 3.16, 0.42, group);
+    const leftArm = cylinder(0.18, 0.15, 1.1, uniform, -0.69, 1.9, 0, group);
     leftArm.rotation.z = -0.4;
-    const rightArm = box(0.3, 1.15, 0.35, uniform, 0.8, 1.9, 0, group);
+    const rightArm = cylinder(0.18, 0.15, 1.1, uniform, 0.69, 1.9, 0, group);
     rightArm.rotation.z = 0.4;
+    sphere(0.16, skin, -0.9, 1.42, 0, group);
+    sphere(0.16, skin, 0.9, 1.42, 0, group);
+    box(0.32, 0.33, 0.04, lime, 0, 1.95, 0.37, group);
     return group;
   }
 
